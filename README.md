@@ -5,6 +5,10 @@ report to a **dispatcher** agent that turns it into work.
 
 [繁體中文說明](README.zh-TW.md)
 
+![Dashboard demo: overview, a tech digest, a Dependabot report with live PR status, sending an error-triage item to the dispatcher, and theme switching](docs/dashboard-demo.gif)
+
+*Demo with fictional data.*
+
 - **Overview** — AI plan usage (Claude Code, Kiro), machine health (macOS via Mole), Homebrew updates, dispatch worktree
   capacity, scheduled-job status, integration status, and a few safe one-click Mac tools.
 - **Docker** — read-only view of every container: state, health, ports, CPU / memory, compose project, last 200 log lines.

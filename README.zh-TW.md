@@ -4,6 +4,10 @@
 
 [English](README.md)
 
+![Dashboard 示範：總覽、技術小報、即時顯示 PR 狀態的 Dependabot 週報、把錯誤整理的一段交給 dispatcher、切換主題](docs/dashboard-demo.gif)
+
+*畫面中的資料皆為虛構。*
+
 - **總覽**：AI 方案用量（Claude Code、Kiro）、機器狀態（macOS 用 Mole）、Homebrew 可更新項目、dispatch worktree 容量、排程執行結果、各整合的連線狀態，以及幾個安全的 Mac 小工具按鈕。
 - **Docker**：只讀檢視所有容器的狀態、健康檢查、port、CPU／記憶體、compose 專案，可看最後 200 行 log。
 - **五種主題**：Neon Sunset（跟著系統深淺色）、Light、Dark、Cyberpunk、Shinobi，每個主題有自己的 logo 與分頁圖示，從頁首切換。

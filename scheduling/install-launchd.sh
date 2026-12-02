@@ -31,6 +31,14 @@ weekday() {
   esac
 }
 
+# check_schedule <id> <schedule>: "HH:MM" or "Day HH:MM" (Sun..Sat, 00:00-23:59), else stop before installing anything
+check_schedule() {
+  local s="$2"
+  [[ "$s" =~ ^((Sun|Mon|Tue|Wed|Thu|Fri|Sat)\ )?([01]?[0-9]|2[0-3]):[0-5][0-9]$ ]] && return 0
+  echo "bad schedule for $1: '$s' (use HH:MM or Day HH:MM, Day = Sun Mon Tue Wed Thu Fri Sat)" >&2
+  exit 2
+}
+
 # calendar "HH:MM" | "Day HH:MM" -> <dict> for StartCalendarInterval
 calendar() {
   local day="" time="$1"
@@ -72,6 +80,13 @@ ENTRIES=(
   "digest-weekly|${ENABLE_DIGEST:-1}|${SCHEDULE_DIGEST_WEEKLY:-}|/bin/bash;$ROOT/jobs/digest/run.sh;weekly"
   "dashboard|1||$PY;$ROOT/dashboard/server.py"
 )
+
+if [ "$MODE" != "--uninstall" ]; then
+  for e in "${ENTRIES[@]}"; do
+    IFS='|' read -r id enabled sched _ <<<"$e"
+    [ "$enabled" = "1" ] && [ -n "$sched" ] && check_schedule "$id" "$sched"
+  done
+fi
 
 for e in "${ENTRIES[@]}"; do
   IFS='|' read -r id enabled sched args <<<"$e"

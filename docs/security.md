@@ -38,8 +38,10 @@ but what the agent is *able* to do:
   no network tools.** So injected instructions have nothing worth stealing and no way to send it.
 - `bin/fetch` is the only way to fetch from the shell: one `https://` URL, GET only, body on stdout, optional `jq`
   filter run with an empty environment. No uploads (`curl -F/-d/-T`), no file writes (`-o`), no local file reads.
-- `bin/gitread` runs only `git show/grep/log` in `TRIAGE_REPO` and rejects options that write files (`--output`),
-  run programs (`-O`, external diff/textconv) or read outside the repo (`--no-index`, `-f`).
+- `bin/gitread` runs only `git show/grep/log` in `TRIAGE_REPO` and accepts only an allow-list of read-only options;
+  everything else is refused, including combined short flags (`-nO<prog>`, `-nf<file>`) and abbreviations
+  (`--open-files=`, `--ou`) that a block-list would miss. So it cannot write files (`--output`), run programs
+  (`-O`, external diff/textconv) or read outside the repo (`--no-index`, `-f`).
 - Enforcement: `AGENT=claude` via `--allowedTools` (`Read(path)`, `Edit(path)`, `Bash(prefix:*)`); `AGENT=kiro` via
   a generated agent config with allowed read/write paths and commands, everything else denied in non-interactive mode.
   Both were tested: reads and writes outside the job folder and commands outside the list are refused.

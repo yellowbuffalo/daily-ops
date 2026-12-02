@@ -88,13 +88,14 @@ agent_run() {
     custom)
       if [ -z "${AGENT_CMD:-}" ]; then
         echo "AGENT=custom but AGENT_CMD is empty" >>"$LOG"
-        return 2
+        (exit 2) # falls through to the "end (exit 2)" line below
+      else
+        printf '%s' "$prompt" | bash -c "$AGENT_CMD" >>"$LOG" 2>&1
       fi
-      printf '%s' "$prompt" | bash -c "$AGENT_CMD" >>"$LOG" 2>&1
       ;;
     *)
       echo "unknown AGENT=${AGENT}" >>"$LOG"
-      return 2
+      (exit 2)
       ;;
   esac
   local rc=$?

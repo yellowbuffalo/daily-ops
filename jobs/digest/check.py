@@ -17,6 +17,9 @@ import re
 import sys
 from urllib.parse import urlparse
 
+if sys.version_info < (3, 10):
+    sys.exit(f"daily-ops needs Python 3.10+ (this is {sys.version.split()[0]}); put a newer python3 first in PATH")
+
 KNOWN = {
     "github.com", "api.github.com", "raw.githubusercontent.com", "docs.github.com", "github.blog",
     "news.ycombinator.com", "hn.algolia.com", "reddit.com", "www.reddit.com", "old.reddit.com",

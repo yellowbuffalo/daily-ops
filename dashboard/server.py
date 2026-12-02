@@ -21,6 +21,7 @@ import secrets
 import shlex
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -28,6 +29,9 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+if sys.version_info < (3, 10):
+    sys.exit(f"daily-ops needs Python 3.10+ (this is {sys.version.split()[0]}); put a newer python3 first in PATH")
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent

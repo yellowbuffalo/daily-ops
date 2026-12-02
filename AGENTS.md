@@ -34,6 +34,8 @@ Run and report: `python3 --version` (3.10+ required), the chosen agent CLI (`cla
 `jq --version`, and per module: `gh auth status` (Dependabot), the Telebugs MCP tools visible to the agent
 (`claude mcp list`), `herdr --version`, `mo --version`, `brew --version`, `kiro-cli --version`.
 For anything missing, tell the user what to install and let them decide; turn the module off if they skip it.
+If the repo path contains a space, tell the user to move it first (see README, jobs cannot run `bin/fetch` otherwise).
+Windows: run everything in Git Bash and follow the README's Windows section; Mac-only checks (`mo`, `brew`) do not apply.
 
 **Done when** every enabled module's prerequisite is present.
 
@@ -46,6 +48,7 @@ cp dispatch/references/projects.example.md dispatch/references/projects.md   # d
 ```
 
 Fill them from the interview. In `sources.md`, replace the example reader and stack with the user's.
+On Windows, use the POSIX `TZ` form and the Git Bash `DISPATCH_CMD` form noted in `config.example.env`.
 In `projects.md`, one section per repo with its verification commands (read each repo's README / CI config to find them).
 
 **Done when** `config.env` has every enabled module's keys filled and `bash -n bin/lib.sh` passes.
@@ -82,9 +85,11 @@ config or the adapter, and rerun. Show the user the first report.
 
 macOS: show `bash scheduling/install-launchd.sh --dry-run` to the user, then run it without `--dry-run` after they agree.
 Linux: adapt `scheduling/crontab.example` and let the user add it with `crontab -e`.
+Windows: adapt `scheduling/windows-tasks.example.ps1`, show it to the user, and run it in PowerShell after they agree.
 
 **Done when** on macOS the dashboard's job table shows no "not scheduled" job; on Linux `crontab -l` lists every
-enabled job (the dashboard cannot inspect cron, so it shows no schedule state there).
+enabled job (the dashboard cannot inspect cron, so it shows no schedule state there); on Windows
+`Get-ScheduledTask -TaskName 'daily-ops *'` lists every enabled job.
 
 ## 8. Hand over
 

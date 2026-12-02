@@ -47,12 +47,24 @@ bash scheduling/install-launchd.sh --dry-run             # macOS: review, then r
 
 | For | You need |
 |---|---|
-| Everything | macOS or Linux, Python 3.10+, `jq`, an agent CLI (`claude`, `kiro-cli`, `codex`, or any CLI that reads a prompt) |
+| Everything | macOS (primary), Linux or Windows ([below](#windows)), Python 3.10+, `jq`, an agent CLI (`claude`, `kiro-cli`, `codex`, or any CLI that reads a prompt) |
 | Dependabot report | [GitHub CLI](https://cli.github.com) logged in (`gh auth login`) |
 | Error triage | A [Telebugs](https://telebugs.com) instance and its MCP server connected to your agent |
 | Dispatcher | Any agent; [herdr](https://herdr.dev) for the reference runner (optional) |
 | Docker tab | Docker CLI with a running daemon (optional) |
 | Mac tools / health card | [Mole](https://github.com/tw93/Mole) (`mo`), Homebrew (optional) |
+
+Put the repo in a path without spaces (e.g. `~/code/daily-ops`): Claude Code's allow rules do not match a quoted
+path, so jobs could not run `bin/fetch` / `bin/gitread`.
+
+### Windows
+
+Runs in Git Bash ([Git for Windows](https://gitforwindows.org)); `python3`, `jq` (`winget install jqlang.jq`) and
+your agent CLI must be on its `PATH`. The Mac-only parts (launchd, Mole tools and health card, Homebrew) simply stay hidden.
+
+- `TZ`: Git Bash ignores IANA names; use the POSIX form, e.g. `TZ=CST-8` for UTC+8.
+- `DISPATCH_CMD`: name Git Bash first, e.g. `"'C:/Program Files/Git/usr/bin/bash.exe' dispatch/adapters/inbox.sh"`.
+- Schedules: Task Scheduler, see [`scheduling/windows-tasks.example.ps1`](scheduling/windows-tasks.example.ps1).
 
 ## How it fits together
 
@@ -95,7 +107,7 @@ jobs/dependabot/           weekly Dependabot report
 jobs/error-triage/         daily Telebugs triage
 dashboard/                 server.py + index.html (+ Terminal tool scripts)
 dispatch/                  dispatch skill, dispatcher agent prompt, dashboard adapters
-scheduling/                launchd installer, crontab example
+scheduling/                launchd installer, crontab and Windows Task Scheduler examples
 integrations/              Claude Code statusline snippet for the usage card
 docs/                      architecture, agent adapters, security model
 ```

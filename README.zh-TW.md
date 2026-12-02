@@ -37,12 +37,22 @@ bash scheduling/install-launchd.sh --dry-run             # macOS：先看內容�
 
 | 用途 | 需要 |
 |---|---|
-| 全部 | macOS 或 Linux、Python 3.10 以上、`jq`、一個 agent CLI（`claude`、`kiro-cli`、`codex`，或任何能讀 prompt 的 CLI） |
+| 全部 | macOS（主要）、Linux 或 Windows（[見下方](#windows)）、Python 3.10 以上、`jq`、一個 agent CLI（`claude`、`kiro-cli`、`codex`，或任何能讀 prompt 的 CLI） |
 | Dependabot 週報 | [GitHub CLI](https://cli.github.com)，並先 `gh auth login` |
 | 錯誤整理 | [Telebugs](https://telebugs.com)，並把它的 MCP server 接到你的 agent |
 | Dispatcher | 任何 agent；參考實作用 [herdr](https://herdr.dev)（可選） |
 | Docker 頁籤 | Docker CLI 與執行中的 daemon（可選） |
 | Mac 小工具與健康卡片 | [Mole](https://github.com/tw93/Mole)（`mo`）、Homebrew（可選） |
+
+請把 repo 放在沒有空格的路徑（例如 `~/code/daily-ops`）：Claude Code 的允許規則比對不到加了引號的路徑，排程會無法執行 `bin/fetch`／`bin/gitread`。
+
+### Windows
+
+在 Git Bash（[Git for Windows](https://gitforwindows.org)）裡執行；`python3`、`jq`（`winget install jqlang.jq`）和你的 agent CLI 要在它的 `PATH` 上。只有 Mac 才有的部分（launchd、Mole 小工具與健康卡片、Homebrew）會自動隱藏。
+
+- `TZ`：Git Bash 不認得 IANA 時區名稱，請用 POSIX 格式，例如 UTC+8 寫成 `TZ=CST-8`。
+- `DISPATCH_CMD`：前面要指定 Git Bash，例如 `"'C:/Program Files/Git/usr/bin/bash.exe' dispatch/adapters/inbox.sh"`。
+- 排程：用工作排程器，見 [`scheduling/windows-tasks.example.ps1`](scheduling/windows-tasks.example.ps1)。
 
 ## 架構
 

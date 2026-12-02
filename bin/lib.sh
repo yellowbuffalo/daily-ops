@@ -41,6 +41,10 @@ job_init() {
   mkdir -p out logs
   LOG="logs/$2-$(date +%F-%H%M).log"
   cleanup logs '*.log' "${LOG_RETENTION_DAYS:-30}" >>"$LOG" 2>&1
+  # The agent quotes a path with a space, and Claude Code's Bash(<path>:*) rules then no longer match.
+  case "$ROOT" in *" "*)
+    echo "== warning: '$ROOT' contains a space; bin/fetch and bin/gitread will be denied. Move daily-ops to a path without spaces." >>"$LOG" ;;
+  esac
 }
 
 # skip_if_exists <file>: schedulers may fire twice (wake from sleep, manual rerun).

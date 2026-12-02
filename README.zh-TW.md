@@ -83,6 +83,10 @@ flowchart LR
 
 你開著一個常駐的 **dispatcher** agent session。丟給它一個票號（或一段任務描述、或 dashboard 上選取的段落），它會替這張票開一個 git worktree，在裡面啟動一個 **worker** agent session，並交代範圍：票上的要做的事與驗收條件、這個 repo 的規則，以及停手點（不 commit、不 push、不改票）。worker 回報後，dispatcher 把回報當成「主張」而不是證據：自己重跑測試、逐條對照驗收條件，必要時請另一個模型獨立 review，確認後才給你摘要。由你 commit、開 PR；dispatcher 接著看 CI、把每一條 bot review 留言查證後再分類，merge 後收掉 worktree。任何會寫到你電腦以外的動作，都要等你明確同意。完整流程與時序圖見 [`dispatch/README.md`](dispatch/README.md)。
 
+![Dispatcher 示範：把任務交給 dispatcher，worker 在專案 space 的 worktree 分頁自動啟動、補測試並修好問題，dispatcher 自己驗證後回報](docs/dispatcher-demo.gif)
+
+*示範專案為虛構，在 Windows 上以 [herdr](https://herdr.dev) 錄製。*
+
 ## 安全
 
 只聽 localhost、檢查 Host header、寫入動作需要每次啟動產生的 token、不載入第三方腳本、小工具只能跑寫死的指令，所有報告內容都當成不可信的資料。用 `AGENT=claude` 或 `AGENT=kiro` 時，排程只能讀自己的資料夾、只能寫自己的報告、只能跑白名單上的唯讀指令；`codex`／`custom` 則靠它們自己的沙箱。修改 server 前請先讀 [`docs/security.md`](docs/security.md)。

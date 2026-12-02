@@ -104,6 +104,10 @@ You commit and open the PR; the dispatcher watches CI, verifies every bot review
 cleans up the worktree after merge. Anything that writes outside your machine waits for your explicit yes.
 Full workflow and a sequence diagram: [`dispatch/README.md`](dispatch/README.md).
 
+![Dispatcher demo: a task goes to the dispatcher, a worker starts in its own worktree tab in the project's space, fixes the bug with tests, and the dispatcher verifies the result itself before reporting](docs/dispatcher-demo.gif)
+
+*Demo with a fictional project, recorded in [herdr](https://herdr.dev) on Windows.*
+
 ```
 bin/lib.sh                 shared job runner (config, logging, skip-if-done, agent adapters)
 jobs/digest/               daily + weekly tech digest

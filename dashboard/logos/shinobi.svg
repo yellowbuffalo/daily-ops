@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15120f"/>
+      <stop offset="1" stop-color="#2b2119"/>
+    </linearGradient>
+    <radialGradient id="moon" cx=".42" cy=".38" r=".65">
+      <stop offset="0" stop-color="#ef6a48"/>
+      <stop offset=".6" stop-color="#c23b22"/>
+      <stop offset="1" stop-color="#8e1b10"/>
+    </radialGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="url(#ink)"/>
+    <circle cx="32" cy="22" r="17" fill="#c23b22" opacity=".18"/>
+    <circle cx="32" cy="22" r="14" fill="url(#moon)"/>
+    <rect x="0" y="47" width="64" height="5" fill="#ece3d0" opacity=".10"/>
+    <g fill="#0d0a08">
+      <path d="M8 30 Q32 34 56 30 L56.5 33.4 Q32 37.4 7.5 33.4 Z"/>
+      <rect x="13" y="34.6" width="38" height="2.4"/>
+      <rect x="15" y="41.5" width="34" height="2.6"/>
+      <rect x="30.8" y="37" width="2.4" height="4.5"/>
+      <path d="M19 36h3.6l.6 28h-4.8Z"/>
+      <path d="M41.4 36h3.6l.6 28h-4.8Z"/>
+      <rect x="0" y="56" width="64" height="8"/>
+    </g>
+    <rect x="13" y="34.6" width="38" height=".7" fill="#d4a24c" opacity=".55"/>
+  </g>
+</svg>

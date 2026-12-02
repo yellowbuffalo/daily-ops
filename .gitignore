@@ -1,0 +1,15 @@
+# Personal configuration and data: never commit
+config.env
+jobs/digest/sources.md
+jobs/digest/state.json
+dispatch/references/projects.md
+dispatch/inbox.md
+
+# Generated
+jobs/*/out/
+jobs/*/logs/
+jobs/*/.kiro/
+dashboard/state/
+logs/
+__pycache__/
+.DS_Store

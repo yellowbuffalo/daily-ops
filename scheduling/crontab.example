@@ -1,0 +1,7 @@
+# Linux / cron equivalent of scheduling/install-launchd.sh. Replace /path/to/daily-ops,
+# keep only the modules you enabled, then add with `crontab -e`. Times are the machine's local time.
+# The dashboard itself can run as a systemd user service or in a tmux pane: python3 dashboard/server.py
+40 10 * * *  /bin/bash /path/to/daily-ops/jobs/error-triage/run.sh
+45 10 * * *  /bin/bash /path/to/daily-ops/jobs/digest/run.sh daily
+50 10 * * 1  /bin/bash /path/to/daily-ops/jobs/dependabot/run.sh
+5  11 * * 1  /bin/bash /path/to/daily-ops/jobs/digest/run.sh weekly

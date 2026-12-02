@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Read-only git for the error-triage job, always on TRIAGE_REPO from config.env:
+#   gitread show origin/main:path/to/file.py
+#   gitread grep -n "error message" origin/main
+#   gitread log --oneline -20 origin/main -- path/
+# Blocks options that write files (--output), run programs (-O / --open-files-in-pager, external diff)
+# or read outside the repo (--no-index, -f / --file).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+set -a
+# shellcheck disable=SC1091
+. "$ROOT/config.env"
+set +a
+if [ $# -lt 1 ]; then
+  echo "usage: gitread <show|grep|log> [args...]" >&2
+  exit 2
+fi
+sub="$1"
+shift
+case "$sub" in
+  show | grep | log) ;;
+  *) echo "gitread: only show, grep and log are allowed" >&2; exit 2 ;;
+esac
+for a in "$@"; do
+  case "$a" in
+    --output* | -O* | --open-files-in-pager* | --ext-diff | --textconv | --no-index | -f | --file*)
+      echo "gitread: option not allowed: $a" >&2
+      exit 2
+      ;;
+  esac
+done
+extra=()
+[ "$sub" = "grep" ] || extra=(--no-ext-diff --no-textconv)
+exec git -C "${TRIAGE_REPO:?set TRIAGE_REPO in config.env}" --no-pager "$sub" ${extra[@]+"${extra[@]}"} "$@"

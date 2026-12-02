@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Ops</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" id="favicon">
+<script>/* apply the saved theme (and its logo) before first paint; storage may be unavailable */
+  try {
+    const t = localStorage.getItem("daily-ops-theme");
+    if (t) { document.documentElement.dataset.theme = t; document.getElementById("favicon").href = `/logo/${t}.svg`; }
+  } catch (e) {}</script>
+<!-- Everything is served locally (no CDN, no web fonts): see docs/security.md -->
+<script src="/vendor/marked.min.js"></script>
+<script src="/vendor/purify.min.js"></script>
+<style>
+  /* Themes. Slots: --pink = primary accent, --orange = secondary, --purple = sub-headings,
+     --teal = ok / code, --yellow = mid level, --danger = errors, --sunset = gradient fill.
+     Neon Sunset follows the system light/dark setting; the others are fixed. */
+  :root, :root[data-theme="neon"] {
+    color-scheme: light;
+    --bg: #fff5ef; --bg-glow-1: rgba(255, 79, 154, .14); --bg-glow-2: rgba(255, 155, 69, .16);
+    --panel: #ffffff; --panel-2: #fff0f4; --text: #24152f; --muted: #7a6a88; --border: #f1dbe6;
+    --pink: #e0337a; --orange: #e8741c; --purple: #6d3fd6; --teal: #0d9a90; --yellow: #c99700; --danger: #e0337a;
+    --sunset: linear-gradient(100deg, #ff4f9a 0%, #ff7a59 50%, #ffb040 100%);
+    --stripe: linear-gradient(90deg, #ff4f9a, #ff9b45, #ffd84d, #2ee6d6, #8b5cf6);
+    --glow: rgba(255, 79, 154, .35);
+    --on-sunset: #ffffff; --code: #f7eaf6; --shadow: 0 10px 30px rgba(109, 63, 214, .10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]), :root[data-theme="neon"] {
+      color-scheme: dark;
+      --bg: #0f0a1a; --bg-glow-1: rgba(255, 79, 154, .18); --bg-glow-2: rgba(139, 92, 246, .22);
+      --panel: #1a1229; --panel-2: #231738; --text: #f5ecff; --muted: #a99bc4; --border: #34254d;
+      --pink: #ff5fa2; --orange: #ff9b45; --purple: #a78bfa; --teal: #2ee6d6; --yellow: #ffd84d; --danger: #ff5fa2;
+      --on-sunset: #1a0b1f; --code: #2a1c40; --shadow: 0 10px 40px rgba(0, 0, 0, .45);
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f6f7f9; --bg-glow-1: rgba(9, 105, 218, .06); --bg-glow-2: rgba(130, 80, 223, .05);
+    --panel: #ffffff; --panel-2: #f0f2f5; --text: #1f2328; --muted: #656d76; --border: #d8dee4;
+    --pink: #0969da; --orange: #bc4c00; --purple: #8250df; --teal: #1a7f37; --yellow: #9a6700; --danger: #cf222e;
+    --sunset: linear-gradient(100deg, #0969da 0%, #8250df 100%);
+    --stripe: linear-gradient(90deg, #0969da, #8250df, #1a7f37);
+    --glow: rgba(9, 105, 218, .25);
+    --on-sunset: #ffffff; --code: #eff1f3; --shadow: 0 8px 24px rgba(31, 35, 40, .08);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d1117; --bg-glow-1: rgba(88, 166, 255, .06); --bg-glow-2: rgba(188, 140, 255, .05);
+    --panel: #161b22; --panel-2: #1c2129; --text: #e6edf3; --muted: #8d96a0; --border: #30363d;
+    --pink: #58a6ff; --orange: #f0883e; --purple: #bc8cff; --teal: #3fb950; --yellow: #d29922; --danger: #f85149;
+    --sunset: linear-gradient(100deg, #58a6ff 0%, #bc8cff 100%);
+    --stripe: linear-gradient(90deg, #58a6ff, #bc8cff, #3fb950);
+    --glow: rgba(88, 166, 255, .25);
+    --on-sunset: #0d1117; --code: #1f242c; --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  }
+  /* Cyberpunk: acid yellow on black, cyan and hot-red neon */
+  :root[data-theme="cyberpunk"] {
+    color-scheme: dark;
+    --bg: #0a0a0f; --bg-glow-1: rgba(0, 240, 255, .10); --bg-glow-2: rgba(255, 0, 60, .10);
+    --panel: #12121a; --panel-2: #1a1a24; --text: #e8f7ff; --muted: #7f8ba3; --border: #2b2b3a;
+    --pink: #fcee0a; --orange: #ff003c; --purple: #00f0ff; --teal: #00ff9f; --yellow: #ffb800; --danger: #ff003c;
+    --sunset: linear-gradient(100deg, #fcee0a 0%, #fcee0a 55%, #ff003c 100%);
+    --stripe: linear-gradient(90deg, #fcee0a, #00f0ff, #ff003c);
+    --glow: rgba(252, 238, 10, .30);
+    --on-sunset: #0a0a0f; --code: #16161f; --shadow: 0 10px 40px rgba(0, 240, 255, .08);
+  }
+  /* Shinobi: sumi ink, washi paper, vermilion and old gold */
+  :root[data-theme="shinobi"] {
+    color-scheme: dark;
+    --bg: #15120f; --bg-glow-1: rgba(194, 59, 34, .12); --bg-glow-2: rgba(212, 162, 76, .08);
+    --panel: #1d1915; --panel-2: #262019; --text: #ece3d0; --muted: #9a8f7c; --border: #3a3128;
+    --pink: #c23b22; --orange: #d4a24c; --purple: #b89b6a; --teal: #8fa36b; --yellow: #d4a24c; --danger: #e0533a;
+    --sunset: linear-gradient(100deg, #8e1b10 0%, #c23b22 55%, #d4a24c 100%);
+    --stripe: linear-gradient(90deg, #8e1b10, #c23b22, #d4a24c, #8fa36b);
+    --glow: rgba(194, 59, 34, .35);
+    --on-sunset: #f3ead8; --code: #221d18; --shadow: 0 10px 36px rgba(0, 0, 0, .5);
+  }
+  :root {
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Roboto, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "JetBrains Mono", monospace;
+    --font-display: "Bebas Neue", "Impact", "Haettenschweiler", "Arial Narrow Bold", var(--font-body);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; } /* .toolbar / .pr-strip set display:flex, which would override hidden */
+  body {
+    margin: 0; color: var(--text); min-height: 100vh;
+    background:
+      radial-gradient(1100px 500px at 85% -10%, var(--bg-glow-1), transparent 60%),
+      radial-gradient(900px 500px at 0% 0%, var(--bg-glow-2), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    font: 15px/1.7 var(--font-body);
+  }
+
+  header { padding: 18px 28px 14px; display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .brand { font-family: var(--font-display); font-size: 44px; line-height: .9; letter-spacing: 1px;
+    background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .brand-sub { font-weight: 900; font-size: 13px; letter-spacing: 3px; color: var(--text); text-transform: uppercase; }
+  .logo { width: 64px; height: 64px; align-self: center; border-radius: 15px; box-shadow: 0 6px 20px var(--glow); }
+  .brand-wrap { display: flex; align-items: center; gap: 14px; }
+  #updated { margin-left: auto; color: var(--muted); font-size: 12px; font-family: var(--font-mono); }
+  .stripe { height: 3px; background: var(--stripe); opacity: .85; }
+
+  .layout { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 90px); }
+  nav { padding: 18px 14px 40px; border-right: 1px solid var(--border); overflow-y: auto; }
+  .src-title { font-family: var(--font-display); font-size: 22px; letter-spacing: 1.5px; margin: 14px 8px 6px;
+    display: flex; align-items: baseline; gap: 8px; }
+  .src-title small { font: 500 12px var(--font-body); color: var(--muted); letter-spacing: 0; }
+  .src-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; align-self: center;
+    background: var(--dot, var(--pink)); box-shadow: 0 0 10px var(--dot, var(--pink)); }
+  details { margin: 2px 0; }
+  summary { list-style: none; cursor: pointer; padding: 5px 10px; border-radius: 8px; color: var(--muted);
+    font: 600 13px var(--font-mono); display: flex; align-items: center; gap: 8px; user-select: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; transition: transform .15s; color: var(--pink); }
+  details[open] > summary::before { transform: rotate(90deg); }
+  summary:hover { background: var(--panel-2); color: var(--text); }
+  summary .count { margin-left: auto; font-size: 11px; opacity: .8; }
+  .items { padding: 2px 0 6px 14px; border-left: 1px dashed var(--border); margin-left: 15px; }
+  nav button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 5px 10px;
+    border: 0; background: none; color: var(--text); border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; }
+  nav button:hover { background: var(--panel-2); }
+  nav button.active { background: var(--sunset); color: var(--on-sunset); font-weight: 700; }
+  nav button .tag { margin-left: auto; font-size: 11px; padding: 0 7px; border-radius: 999px; }
+  .tag.done { color: var(--teal); border: 1px solid var(--teal); }
+  .tag.open { color: var(--orange); border: 1px solid var(--orange); }
+  nav button.active .tag { color: var(--on-sunset); border-color: var(--on-sunset); }
+  nav .empty { color: var(--muted); font-size: 13px; padding: 4px 12px; }
+
+  main { padding: 22px 32px 80px; max-width: 980px; width: 100%; }
+  .toolbar { display: flex; gap: 10px; margin: 0 0 14px; flex-wrap: wrap; align-items: center; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .btn { border: 1px solid var(--border); background: var(--panel); color: var(--text); padding: 7px 16px;
+    border-radius: 999px; cursor: pointer; font: 600 14px var(--font-body); }
+  .btn:hover { border-color: var(--pink); }
+  .btn.primary { background: var(--sunset); color: var(--on-sunset); border: 0; box-shadow: 0 4px 18px var(--glow); }
+  .btn.primary:hover { filter: brightness(1.06); }
+
+  .pr-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .chip { font: 600 12px var(--font-mono); padding: 3px 10px; border-radius: 999px;
+    border: 1px solid currentColor; text-decoration: none; }
+  .chip.MERGED { color: var(--purple); } .chip.CLOSED { color: var(--muted); }
+  .chip.OPEN { color: var(--orange); } .chip.UNKNOWN { color: var(--muted); border-style: dashed; }
+
+  article { background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 10px 30px 26px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  article::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--sunset); }
+  article h1 { font-weight: 900; font-size: 26px; margin: 22px 0 6px; }
+  article h2 { font-weight: 700; font-size: 18px; margin: 26px 0 8px; padding-left: 10px; border-left: 4px solid var(--pink); }
+  article h3 { font-size: 16px; margin: 20px 0 6px; color: var(--purple); }
+  article a { color: var(--pink); word-break: break-all; }
+  article a:hover { color: var(--orange); }
+  article code { background: var(--code); padding: 1px 6px; border-radius: 5px; font: 13px var(--font-mono); color: var(--teal); }
+  article pre { background: var(--code); padding: 12px 14px; border-radius: 10px; overflow-x: auto; }
+  article pre code { padding: 0; color: var(--text); }
+  article table { border-collapse: collapse; width: 100%; font-size: 14px; display: block; overflow-x: auto; margin: 10px 0; }
+  article th { background: var(--panel-2); font-weight: 700; }
+  article th, article td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+  article li::marker { color: var(--pink); }
+  article blockquote { margin: 10px 0; padding: 4px 14px; border-left: 3px solid var(--teal); color: var(--muted); }
+  article details.section { margin: 18px 0 4px; border: 1px solid var(--border); border-radius: 12px; padding: 2px 16px 8px; background: var(--panel-2); }
+  article details.section > summary { font: 700 18px var(--font-body); color: var(--text); padding: 10px 0; border-radius: 0; }
+  article details.section > summary:hover { background: none; color: var(--pink); }
+  .placeholder { padding: 40px 0; text-align: center; color: var(--muted); }
+  .placeholder b { display: block; font-family: var(--font-display); font-size: 34px; letter-spacing: 2px;
+    background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  dialog { border: 1px solid var(--border); border-radius: 16px; background: var(--panel); color: var(--text);
+    width: min(720px, 92vw); padding: 20px; box-shadow: var(--shadow); }
+  dialog::backdrop { background: rgba(15, 10, 26, .55); backdrop-filter: blur(3px); }
+  dialog h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 24px; letter-spacing: 1px; }
+  dialog textarea { width: 100%; min-height: 260px; font: 13px/1.55 var(--font-mono); padding: 12px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); }
+  dialog textarea:focus { outline: 2px solid var(--pink); outline-offset: 1px; }
+  dialog p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  #status { margin-top: 8px; font-size: 13px; }
+
+  /* Overview */
+  .home-btn { font-family: var(--font-display) !important; font-size: 20px !important; letter-spacing: 1.5px; margin-bottom: 4px; }
+  .ov-head { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 10px; }
+  .ov-head h2 { margin: 0 !important; }
+  .ov-head .hint { margin-left: auto; font-family: var(--font-mono); font-size: 12px; }
+  .ov-head .btn { padding: 3px 12px; font-size: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; background: var(--panel-2); }
+  .card .k { font: 600 12px var(--font-mono); color: var(--muted); letter-spacing: .5px; }
+  .card .v { font-family: var(--font-display); font-size: 34px; line-height: 1.1; letter-spacing: 1px; }
+  .card .sub { font-size: 13px; color: var(--muted); }
+  .bar { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; margin: 6px 0 4px; }
+  .bar > i { display: block; height: 100%; border-radius: 999px; background: var(--teal); }
+  .lv-mid .v, .lv-mid .lv { color: var(--yellow); } .lv-mid .bar > i { background: var(--yellow); }
+  .lv-high .v, .lv-high .lv { color: var(--danger); } .lv-high .bar > i { background: var(--danger); }
+  .lv-high { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger) inset; }
+  .warn { color: var(--danger); font-weight: 700; }
+  .ok { color: var(--teal); font-weight: 700; }
+  .card ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+  .card details summary { padding: 2px 0; font-size: 12px; }
+  table.grid { width: 100%; border-collapse: collapse; font-size: 14px; display: table !important; }
+  table.grid td, table.grid th { border: 0 !important; border-bottom: 1px solid var(--border) !important; padding: 6px 8px; }
+  table.grid th { background: none !important; color: var(--muted); font: 600 12px var(--font-mono); }
+  .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .tool { border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; background: var(--panel-2); }
+  .tool.danger { border-color: var(--orange); }
+  .tool .btn { margin-bottom: 6px; }
+  .tool .btn.danger { border-color: var(--orange); color: var(--orange); }
+  .tool .kind { font: 600 11px var(--font-mono); color: var(--muted); margin-left: 6px; }
+  .tool-out { margin-top: 12px; }
+  .theme-pick { font: 600 11px var(--font-mono); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .theme-pick select { font: 600 12px var(--font-body); color: var(--text); background: var(--panel); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .chip.running, .chip.healthy { color: var(--teal); } .chip.unhealthy { color: var(--danger); }
+  .chip.starting { color: var(--yellow); } .chip.exited, .chip.created, .chip.paused, .chip.dead { color: var(--muted); }
+  table.grid td .btn { padding: 2px 10px; font-size: 12px; }
+  table.grid td.mono { font: 12px var(--font-mono); }
+  .tool-out pre { max-height: 420px; overflow: auto; font-size: 12px; }
+
+  @media (max-width: 760px) {
+    header { padding: 14px 16px 10px; }
+    .brand { font-size: 36px; }
+    .logo { width: 52px; height: 52px; border-radius: 12px; }
+    .layout { grid-template-columns: 1fr; }
+    nav { border-right: 0; border-bottom: 1px solid var(--border); max-height: 45vh; }
+    main { padding: 16px; }
+    article { padding: 8px 16px 20px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand-wrap">
+    <img class="logo" alt="" src="/favicon.svg" id="logo">
+    <div>
+      <div class="brand">DAILY OPS</div>
+      <div class="brand-sub">agent workbench</div>
+    </div>
+  </div>
+  <span id="updated"></span>
+  <label class="theme-pick">THEME
+    <select id="themeSel">
+      <option value="neon">Neon Sunset</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="cyberpunk">Cyberpunk</option>
+      <option value="shinobi">Shinobi</option>
+    </select>
+  </label>
+</header>
+<div class="stripe"></div>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main>
+    <div class="toolbar" id="toolbar" hidden>
+      <button class="btn primary" id="dispatchBtn">Send to dispatcher</button>
+      <span class="hint">Select the part you want handled first; with no selection the whole report is sent.</span>
+    </div>
+    <div class="pr-strip" id="prStrip" hidden></div>
+    <article id="content"><div class="placeholder"><b>WELCOME BACK</b>Pick a report on the left.</div></article>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <h3 id="dlgTitle">SEND TO DISPATCHER</h3>
+  <p id="dlgNote"></p>
+  <textarea id="dlgText"></textarea>
+  <div class="toolbar" style="margin-top:12px">
+    <button class="btn primary" id="dlgSend">Send</button>
+    <button class="btn" id="dlgCancel">Cancel</button>
+  </div>
+  <div id="status"></div>
+</dialog>
+
+<script>
+const TOKEN = "__DASHBOARD_TOKEN__";
+const DOTS = { daily: "var(--pink)", weekly: "var(--orange)", dependabot: "var(--teal)", triage: "var(--yellow)" };
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+// "ask" = investigate and explain only; "dispatch" = the dispatcher drafts a plan and waits for approval
+const MODE_TEXT = {
+  ask: { button: "Ask dispatcher", title: "ASK DISPATCHER", lead: "I want to understand / assess the impact of:",
+    note: "Goes to your dispatcher session. It only investigates and explains: no tickets, no changes." },
+  dispatch: { button: "Send to dispatcher", title: "SEND TO DISPATCHER", lead: "Please handle:",
+    note: "Goes to your dispatcher session. It summarizes and asks for your confirmation before creating or changing anything." },
+};
+// Reports whose h2 sections (one per environment) are shown as collapsible blocks
+const COLLAPSIBLE = new Set(["triage"]);
+const STATE_LABEL = { MERGED: "merged", CLOSED: "closed", OPEN: "open", UNKNOWN: "unknown" };
+let CONFIG = { dispatch: false, modes: {}, usage: {}, usage_warn: 80, tools: false };
+let current = null;
+let viewTimer = null; // auto-refresh of the Docker view
+
+// Dailies are grouped by month and labelled "11/25 (Wed)"; weekly reports by year, labelled "W48"
+function describe(name) {
+  const d = name.match(/(\d{4})-(\d{2})-(\d{2})\.md$/);
+  if (d) {
+    const wd = WEEKDAY[new Date(`${d[1]}-${d[2]}-${d[3]}T00:00:00`).getDay()];
+    return { group: `${d[1]}-${d[2]}`, label: `${d[2]}/${d[3]} (${wd})` };
+  }
+  const w = name.match(/(\d{4})-W(\d{2})\.md$/);
+  if (w) return { group: w[1], label: `W${w[2]}` };
+  return { group: "other", label: name.replace(/\.md$/, "") };
+}
+
+function el(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  for (const c of children) e.append(c);
+  return e;
+}
+const getJSON = async url => (await fetch(url)).json();
+
+async function loadNav() {
+  const sources = await getJSON("/api/sources");
+  const nav = document.getElementById("nav");
+  nav.textContent = "";
+  const home = el("button", { className: "home-btn" }, "▣ OVERVIEW");
+  home.onclick = () => openOverview(home);
+  if (current === null && !document.querySelector("nav button.active")) home.classList.add("active");
+  nav.append(home);
+  if (CONFIG.docker) {
+    const dk = el("button", { className: "home-btn" }, "▣ DOCKER");
+    dk.onclick = () => openDocker(dk);
+    nav.append(dk);
+  }
+  for (const s of sources) {
+    const title = el("div", { className: "src-title" }, s.title);
+    title.style.setProperty("--dot", DOTS[s.id] || "var(--pink)");
+    title.append(el("small", {}, `${s.reports.length}`));
+    nav.append(title);
+    if (!s.reports.length) { nav.append(el("div", { className: "empty" }, "No reports yet")); continue; }
+
+    const groups = new Map();
+    for (const r of s.reports) {
+      const info = describe(r.name);
+      if (!groups.has(info.group)) groups.set(info.group, []);
+      groups.get(info.group).push({ ...r, ...info });
+    }
+    let first = true;
+    for (const [group, items] of groups) {
+      const det = el("details", { open: first });
+      first = false;
+      const sum = el("summary", {}, group);
+      sum.append(el("span", { className: "count" }, String(items.length)));
+      const box = el("div", { className: "items" });
+      for (const r of items) {
+        const b = el("button", {}, r.label);
+        if (r.done === true) b.append(el("span", { className: "tag done" }, "✓ done"));
+        if (r.done === false) b.append(el("span", { className: "tag open" }, "open"));
+        b.onclick = () => openReport(s.id, s.title, r.name, b);
+        box.append(b);
+      }
+      det.append(sum, box);
+      nav.append(det);
+    }
+  }
+  document.getElementById("updated").textContent = "UPDATED " + new Date().toLocaleString(undefined, { hour12: false });
+}
+
+function activate(btn) {
+  clearInterval(viewTimer);
+  document.querySelectorAll("nav button.active").forEach(x => x.classList.remove("active"));
+  btn?.classList.add("active");
+}
+
+async function openReport(source, title, name, btn) {
+  activate(btn);
+  const res = await fetch(`/api/report?source=${encodeURIComponent(source)}&name=${encodeURIComponent(name)}`);
+  if (!res.ok) { document.getElementById("content").textContent = "Could not load the report"; return; }
+  const data = await res.json();
+  current = { source, title, name, markdown: data.markdown };
+  const article = document.getElementById("content");
+  article.innerHTML = DOMPurify.sanitize(marked.parse(data.markdown));
+  article.querySelectorAll("a").forEach(a => { a.target = "_blank"; a.rel = "noopener noreferrer"; });
+  if (COLLAPSIBLE.has(source)) foldSections(article);
+  const mode = CONFIG.modes[source] || "ask";
+  document.getElementById("toolbar").hidden = !CONFIG.dispatch;
+  document.getElementById("dispatchBtn").textContent = MODE_TEXT[mode].button;
+  loadPrStatus(source, name);
+}
+
+function foldSections(article) {
+  for (const h2 of [...article.querySelectorAll(":scope > h2")]) {
+    const det = el("details", { className: "section", open: true });
+    const sum = el("summary", {});
+    sum.append(...h2.childNodes);
+    det.append(sum);
+    let n = h2.nextSibling;
+    while (n && !(n.nodeType === 1 && /^H[12]$/.test(n.tagName))) {
+      const next = n.nextSibling;
+      det.append(n);
+      n = next;
+    }
+    h2.replaceWith(det);
+  }
+}
+
+async function loadPrStatus(source, name) {
+  const strip = document.getElementById("prStrip");
+  strip.textContent = "";
+  strip.hidden = source !== "dependabot";
+  if (source !== "dependabot") return;
+  strip.append(el("span", { className: "hint" }, "Checking PR status…"));
+  const res = await fetch(`/api/pr-status?name=${encodeURIComponent(name)}`);
+  if (!res.ok || current?.name !== name) return;
+  const { prs } = await res.json();
+  strip.textContent = "";
+  for (const p of prs) {
+    strip.append(el("a", {
+      className: `chip ${p.state}`, target: "_blank", rel: "noopener noreferrer",
+      href: `https://github.com/${p.repo}/pull/${p.number}`,
+    }, `#${p.number} ${STATE_LABEL[p.state] || p.state}`));
+  }
+}
+
+// ---------- Overview ----------
+const fmtPct = x => (x == null ? "--" : `${Math.round(x)}%`);
+const level = (pct, mid = 50, high = 80) => (pct >= high ? "lv-high" : pct >= mid ? "lv-mid" : "");
+function ago(ts) {
+  if (!ts) return "—";
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  if (s < 90) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} d ago`;
+}
+function until(ts) {
+  if (!ts) return "";
+  const s = ts - Date.now() / 1000;
+  if (s <= 0) return "reset";
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return d ? `resets in ${d}d ${h}h` : h ? `resets in ${h}h ${m}m` : `resets in ${m}m`;
+}
+const gb = b => (b == null ? "--" : `${(b / 1024 ** 3).toFixed(1)} GB`);
+
+function usageCard(key, pct, sub, mid = 50, high = 80) {
+  const c = el("div", { className: `card ${pct == null ? "" : level(pct, mid, high)}` });
+  const bar = el("div", { className: "bar" }, el("i"));
+  bar.firstChild.style.width = `${Math.min(100, pct || 0)}%`;
+  c.append(el("div", { className: "k" }, key), el("div", { className: "v" }, fmtPct(pct)), bar);
+  for (const line of [].concat(sub)) if (line) c.append(el("div", { className: "sub" }, line));
+  return c;
+}
+const infoCard = (key, text) => el("div", { className: "card" }, el("div", { className: "k" }, key), el("div", { className: "sub" }, text));
+function section(title, onRefresh) {
+  const head = el("div", { className: "ov-head" }, el("h2", {}, title));
+  const hint = el("span", { className: "hint" });
+  head.append(hint);
+  if (onRefresh) {
+    const b = el("button", { className: "btn" }, "Refresh");
+    b.onclick = onRefresh;
+    head.append(b);
+  }
+  return { head, hint, body: el("div") };
+}
+
+async function openOverview(btn) {
+  activate(btn);
+  current = null;
+  document.getElementById("toolbar").hidden = true;
+  document.getElementById("prStrip").hidden = true;
+  const article = document.getElementById("content");
+  article.textContent = "";
+  article.append(el("h1", {}, "Overview"));
+  const parts = [];
+  if (CONFIG.usage.claude || CONFIG.usage.kiro) {
+    const usage = section("AI usage", () => loadUsage(usage, true));
+    parts.push(usage);
+    loadUsage(usage, false);
+  }
+  const sys = section("System", () => loadSystem(sys, true));
+  parts.push(sys);
+  loadSystem(sys, false);
+  if (CONFIG.tools) {
+    const tools = section("Tools");
+    parts.push(tools);
+    loadTools(tools);
+  }
+  for (const s of parts) article.append(s.head, s.body);
+}
+
+async function loadUsage(sec, refresh) {
+  const cards = el("div", { className: "cards" });
+  sec.body.replaceChildren(cards);
+  const warn = CONFIG.usage_warn;
+  if (CONFIG.usage.claude) {
+    const c = (await getJSON("/api/usage?only=claude")).claude;
+    if (c?.ok) {
+      for (const [k, w] of [["CLAUDE · SESSION (5H)", c.session], ["CLAUDE · WEEK (7D)", c.week]]) {
+        cards.append(usageCard(k, w?.used, w ? [`${fmtPct(100 - w.used)} left · ${until(w.resets_at)}`, `updated ${ago(c.updated)}`] : "no data", 50, warn));
+      }
+    } else cards.append(infoCard("CLAUDE", c?.error || "no data"));
+  }
+  if (CONFIG.usage.kiro) {
+    const slot = infoCard("KIRO · CREDITS (MONTH)", "checking… (about 10 s)");
+    cards.append(slot);
+    const k = (await getJSON(`/api/usage?only=kiro${refresh ? "&refresh=1" : ""}`)).kiro;
+    if (k?.ok) {
+      const pct = (k.used / k.total) * 100;
+      const lines = [`${k.used.toFixed(2)} / ${k.total} credits · resets ${k.resets_on}`];
+      if (k.overages === "Enabled") lines.push(`overages on (current overage: ${k.overage_credits})`);
+      lines.push(`checked ${ago(k.checked)}${k.plan ? " · " + k.plan : ""}`);
+      slot.replaceWith(usageCard("KIRO · CREDITS (MONTH)", pct, lines, 50, warn));
+    } else slot.replaceWith(infoCard("KIRO", k?.error || "no data"));
+  }
+}
+
+async function loadSystem(sec, refresh) {
+  sec.hint.textContent = "loading…";
+  const d = await getJSON(`/api/system${refresh ? "?refresh=1" : ""}`);
+  const cards = el("div", { className: "cards" });
+  const m = d.machine;
+  if (!m.ok) cards.append(infoCard("MACHINE", m.error));
+  else if (d.machine_source === "mo") {
+    cards.append(usageCard("MAC · MEMORY", m.mem, [`swap ${gb(m.swap_used)} / ${gb(m.swap_total)}`, `CPU ${fmtPct(m.cpu)} · up ${m.uptime}`], 70, 90));
+    cards.append(usageCard("MAC · DISK /", m.disk, [`${gb(m.disk_free)} free`, `health ${m.health} (${m.health_msg})`], 70, 90));
+  } else cards.append(usageCard("DISK /", m.disk, [`${gb(m.disk_free)} free`, "install Mole (mo) for memory and health"], 70, 90));
+
+  const w = d.worktrees;
+  if (w.enabled) {
+    const wc = el("div", { className: `card ${w.max && w.used >= w.max ? "lv-high" : ""}` },
+      el("div", { className: "k" }, "DISPATCH WORKTREES"),
+      el("div", { className: "v lv" }, `${w.used} / ${w.max ?? "?"}`));
+    const wl = el("ul");
+    for (const x of w.items) wl.append(el("li", {}, `${x.branch} (${x.repo})`));
+    if (!w.items.length) wl.append(el("li", {}, "none — room for a new task"));
+    wc.append(wl);
+    cards.append(wc);
+  }
+
+  const b = d.brew;
+  if (b) {
+    const bc = el("div", { className: "card" }, el("div", { className: "k" }, "HOMEBREW OUTDATED"));
+    if (b.ok) {
+      bc.append(el("div", { className: "v" }, String(b.count)));
+      if (b.count) {
+        const det = el("details", {}, el("summary", {}, "list"));
+        const ul = el("ul");
+        for (const n of b.items) ul.append(el("li", {}, n));
+        det.append(ul);
+        bc.append(det);
+      }
+      bc.append(el("div", { className: "sub" }, "To update: brew upgrade in a terminal"));
+    } else bc.append(el("div", { className: "sub" }, b.error));
+    cards.append(bc);
+  }
+
+  const jobs = el("table", { className: "grid" });
+  jobs.append(el("tr", {}, el("th", {}, "Job"), el("th", {}, "Schedule"), el("th", {}, "Last run"), el("th", {}, "Result")));
+  for (const j of d.jobs.items) {
+    let r;
+    if (j.loaded === false) r = el("span", { className: "warn" }, "not scheduled");
+    else if (j.exit === 0) r = el("span", { className: "ok" }, "✓ ok");
+    else if (j.skipped) r = el("span", {}, "skipped (report exists)");
+    else if (j.exit == null) r = el("span", { className: "hint" }, j.last_run ? "running or no record" : "never ran");
+    else r = el("span", { className: "warn" }, `✗ exit ${j.exit}`);
+    jobs.append(el("tr", {}, el("td", {}, j.name), el("td", {}, j.when || "—"), el("td", {}, ago(j.last_run)), el("td", {}, r)));
+  }
+
+  const integ = el("table", { className: "grid" });
+  integ.append(el("tr", {}, el("th", {}, "Integration"), el("th", {}, "Status"), el("th", {}, "How to connect")));
+  for (const i of d.integrations) {
+    const status = !i.enabled ? el("span", { className: "hint" }, "off")
+      : i.ready ? el("span", { className: "ok" }, "✓ connected") : el("span", { className: "warn" }, "needs setup");
+    integ.append(el("tr", {}, el("td", {}, i.name), el("td", {}, status), el("td", { className: "hint" }, i.hint)));
+  }
+  sec.body.replaceChildren(cards, el("h3", {}, "Scheduled jobs"), jobs, el("h3", {}, "Integrations"), integ);
+  sec.hint.textContent = "";
+}
+
+let toolTimer = null;
+async function loadTools(sec) {
+  const list = await getJSON("/api/tools");
+  const grid = el("div", { className: "tools" });
+  const out = el("div", { className: "tool-out" });
+  for (const t of list) {
+    const box = el("div", { className: `tool ${t.danger ? "danger" : ""}` });
+    const b = el("button", { className: `btn ${t.danger ? "danger" : "primary"}` }, t.label);
+    b.onclick = () => runTool(t, out, sec);
+    box.append(b, el("span", { className: "kind" }, t.kind === "terminal" ? "opens Terminal" : "background"),
+      el("div", { className: "sub hint" }, t.note));
+    grid.append(box);
+    if (t.run) showRun(t, t.run, out);
+  }
+  sec.body.replaceChildren(grid, out);
+}
+
+async function runTool(t, out, sec) {
+  if (t.danger && !confirm(`Open Terminal and run "${t.label}"?\n\n${t.note}`)) return;
+  const res = await fetch("/api/tool", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Dashboard-Token": TOKEN },
+    body: JSON.stringify({ id: t.id }),
+  });
+  const data = await res.json();
+  sec.hint.textContent = `${t.label}: ${data.message || data.error}`;
+  if (t.kind === "background" && data.ok) pollTool(t, out, sec);
+}
+
+async function pollTool(t, out, sec) {
+  clearTimeout(toolTimer);
+  const run = (await getJSON("/api/tools")).find(x => x.id === t.id)?.run;
+  if (!run || !document.body.contains(out)) return;
+  showRun(t, run, out);
+  if (run.status === "running") toolTimer = setTimeout(() => pollTool(t, out, sec), 3000);
+  else sec.hint.textContent = `${t.label}: done (exit ${run.exit})`;
+}
+
+function showRun(t, run, out) {
+  const head = run.status === "running"
+    ? `${t.label} running… (started ${ago(run.started)})`
+    : `${t.label} · ${new Date(run.finished * 1000).toLocaleString(undefined, { hour12: false })} · exit ${run.exit}`;
+  out.replaceChildren(el("h3", {}, head), el("pre", {}, el("code", {}, run.output || "")));
+}
+
+// ---------- Docker (read-only) ----------
+async function openDocker(btn) {
+  activate(btn);
+  current = null;
+  document.getElementById("toolbar").hidden = true;
+  document.getElementById("prStrip").hidden = true;
+  const article = document.getElementById("content");
+  article.textContent = "";
+  article.append(el("h1", {}, "Docker"));
+  const sec = section("Containers", () => loadDocker(sec, logs, true));
+  const logs = el("div", { className: "tool-out" });
+  article.append(sec.head, sec.body, logs);
+  await loadDocker(sec, logs, false);
+  viewTimer = setInterval(() => loadDocker(sec, logs, false), 15000);
+}
+
+async function loadDocker(sec, logs, refresh) {
+  if (!document.body.contains(sec.body)) return clearInterval(viewTimer);
+  sec.hint.textContent = "loading…";
+  const d = await getJSON(`/api/docker${refresh ? "?refresh=1" : ""}`);
+  if (!d.ok) { sec.body.replaceChildren(infoCard("DOCKER", d.error)); sec.hint.textContent = ""; return; }
+  const cards = el("div", { className: "cards" });
+  const count = (k, v, cls = "") => el("div", { className: `card ${cls}` }, el("div", { className: "k" }, k), el("div", { className: "v lv" }, String(v)));
+  cards.append(count("RUNNING", d.running), count("STOPPED", d.stopped), count("UNHEALTHY", d.unhealthy, d.unhealthy ? "lv-high" : ""));
+  const table = el("table", { className: "grid" });
+  table.append(el("tr", {}, ...["Container", "State", "CPU", "Memory", "Ports", "Image", ""].map(h => el("th", {}, h))));
+  let project = null;
+  for (const c of d.items) {
+    if (c.project !== project) {
+      project = c.project;
+      table.append(el("tr", {}, el("th", { colSpan: 7 }, project ? `compose · ${project}` : "standalone")));
+    }
+    const state = el("td", {}, el("span", { className: `chip ${c.state}` }, c.state));
+    if (c.health) state.append(" ", el("span", { className: `chip ${c.health}` }, c.health));
+    state.append(el("div", { className: "hint" }, c.status));
+    const lb = el("button", { className: "btn" }, "logs");
+    lb.onclick = () => showLogs(c.name, logs);
+    table.append(el("tr", {},
+      el("td", { className: "mono" }, c.name), state,
+      el("td", { className: "mono" }, c.cpu || "—"), el("td", { className: "mono" }, c.mem || "—"),
+      el("td", { className: "mono" }, c.ports || "—"), el("td", { className: "mono" }, c.image), el("td", {}, lb)));
+  }
+  if (!d.items.length) table.append(el("tr", {}, el("td", { colSpan: 7, className: "hint" }, "No containers")));
+  sec.body.replaceChildren(cards, table);
+  sec.hint.textContent = `checked ${ago(d.checked)} · auto-refresh 15 s · read-only`;
+}
+
+async function showLogs(name, out) {
+  out.replaceChildren(el("h3", {}, `${name} · loading logs…`));
+  const res = await fetch(`/api/docker/logs?name=${encodeURIComponent(name)}`);
+  const d = await res.json();
+  out.replaceChildren(el("h3", {}, `${name} · last 200 lines`), el("pre", {}, el("code", {}, d.output || d.error || "")));
+  out.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------- Theme ----------
+const themeSel = document.getElementById("themeSel");
+const THEMES = ["neon", "light", "dark", "cyberpunk", "shinobi"];
+function setTheme(t) {
+  if (!THEMES.includes(t)) t = "neon";
+  document.documentElement.dataset.theme = t;
+  themeSel.value = t;
+  // each theme has its own logo, used in the header and as the tab icon
+  document.getElementById("logo").src = `/logo/${t}.svg`;
+  document.getElementById("favicon").href = `/logo/${t}.svg`;
+}
+themeSel.onchange = () => {
+  setTheme(themeSel.value);
+  try { localStorage.setItem("daily-ops-theme", themeSel.value); } catch (e) {}
+};
+
+document.getElementById("dispatchBtn").onclick = () => {
+  if (!current) return;
+  const sel = String(window.getSelection() || "").trim();
+  const body = sel || current.markdown;
+  const m = MODE_TEXT[CONFIG.modes[current.source] || "ask"];
+  document.getElementById("dlgTitle").textContent = m.title;
+  document.getElementById("dlgNote").textContent = m.note;
+  document.getElementById("dlgText").value = `Source: ${current.title} / ${current.name}\n\n${m.lead}\n\n---\n${body}`;
+  document.getElementById("status").textContent = "";
+  document.getElementById("dlg").showModal();
+};
+document.getElementById("dlgCancel").onclick = () => document.getElementById("dlg").close();
+document.getElementById("dlgSend").onclick = async () => {
+  const status = document.getElementById("status");
+  status.textContent = "sending…";
+  try {
+    const res = await fetch("/api/dispatch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Dashboard-Token": TOKEN },
+      body: JSON.stringify({ text: document.getElementById("dlgText").value, mode: CONFIG.modes[current.source] || "ask" }),
+    });
+    const data = await res.json();
+    status.textContent = data.message || data.error || "done";
+    if (data.ok) setTimeout(() => document.getElementById("dlg").close(), 1200);
+  } catch (e) {
+    status.textContent = "send failed: " + e;
+  }
+};
+
+(async () => {
+  CONFIG = await getJSON("/api/config");
+  let saved = null;
+  try { saved = localStorage.getItem("daily-ops-theme"); } catch (e) {}
+  setTheme(saved || CONFIG.theme || "neon");
+  openOverview(null);
+  loadNav();
+})();
+</script>
+</body>
+</html>

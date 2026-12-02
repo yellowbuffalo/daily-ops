@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Read-only HTTP GET for scheduled jobs: one https:// URL, response on stdout, nothing else.
+#   fetch <https-url> [jq-filter]      e.g. fetch 'https://api.github.com/advisories?ecosystem=pip&affects=x' '.[].summary'
+# Jobs get this instead of raw curl / jq, so instructions injected into fetched content cannot make the agent
+# upload local files (curl -F/-d/-T), write files (-o), reach non-HTTPS services, read local files (jq <file>)
+# or read environment variables ($ENV).
+set -euo pipefail
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "usage: fetch <https-url> [jq-filter]" >&2
+  exit 2
+fi
+case "$1" in
+  https://*) ;;
+  *) echo "fetch: only https:// URLs are allowed" >&2; exit 2 ;;
+esac
+get() {
+  curl --fail --silent --show-error --location \
+    --proto '=https' --proto-redir '=https' \
+    --max-time 30 --max-filesize 5000000 \
+    -H 'User-Agent: daily-ops' "$1"
+}
+if [ $# -eq 2 ]; then
+  case "$2" in -*) echo "fetch: the jq filter must not start with -" >&2; exit 2 ;; esac
+  # empty environment: a filter like $ENV must not see tokens or other variables
+  get "$1" | env -i PATH="$PATH" jq "$2"
+else
+  get "$1"
+fi
